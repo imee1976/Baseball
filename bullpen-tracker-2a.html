@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bullpen Tracker</title>
+<meta name="claude:search" content="Baseball bullpen tracker for pitchers and coaches. Pick a pitcher from a name list, then tap a 5 by 5 pitch chart with a nine-box strike zone and a ring of ball boxes to log unlimited pitches, with live strike and ball counts and strike rate. Press Finished to save the session with the date and name. Save and restore a backup file of past sessions. Similar to a pitch chart app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bullpen">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e8edf3;--card:#fff;--ink:#0e1a2b;--mute:#5a6a80;--line:#cfd8e3;--str:#17935d;--ball:#c77a12;--pill:#0e1a2b;--pillt:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a111d;--card:#131d2d;--ink:#e9eef5;--mute:#8d9db3;--line:#243248;--str:#3ddc84;--ball:#ffb347;--pill:#e9eef5;--pillt:#0a111d}}
+:root[data-theme="dark"]{--bg:#0a111d;--card:#131d2d;--ink:#e9eef5;--mute:#8d9db3;--line:#243248;--str:#3ddc84;--ball:#ffb347;--pill:#e9eef5;--pillt:#0a111d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:460px;margin:0 auto;padding:14px 16px 32px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;margin:0;line-height:1}
+h1{font-size:34px;font-weight:700;letter-spacing:.01em}
+h2{font-size:24px;font-weight:700}
+.who{font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;touch-action:manipulation}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px 7px;text-align:center}
+.stats b{display:block;font:700 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mute)}
+.stats .s b{color:var(--str)}.stats .b b{color:var(--ball)}
+.panel{background:#12233a;border-radius:20px;padding:12px}
+#zone{display:grid;grid-template-columns:.7fr 1fr 1fr 1fr .7fr;grid-template-rows:.7fr 1fr 1fr 1fr .7fr;gap:5px;aspect-ratio:1;width:100%}
+#zone button{position:relative;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:3px;padding:3px;overflow:hidden;font:inherit;color:inherit;border-radius:8px;border:1.5px dashed rgba(233,238,245,.28);background:rgba(255,255,255,.04);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#zone button.k{border:2px solid #e9eef5;background:rgba(255,255,255,.12);border-radius:6px}
+#zone button:active{background:rgba(255,255,255,.3)}
+#zone i{font:700 12px/1 system-ui,sans-serif;font-style:normal;min-width:21px;height:21px;padding:0 4px;border-radius:11px;display:grid;place-items:center;color:#0a111d;background:#ffb347}
+#zone .k i{background:#3ddc84}
+#zone i.l{outline:2px solid #fff;outline-offset:1px}
+.key{display:flex;justify-content:center;gap:18px;margin:10px 0 0;font-size:13px;color:#b9c6d8}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#ffb347}
+.key .g::before{background:#3ddc84}
+.row{display:flex;gap:10px;margin:14px 0 22px}
+.btn{flex:1;font:600 16px system-ui,sans-serif;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);touch-action:manipulation}
+.btn:disabled{opacity:.4}
+.btn.pri{background:var(--pill);color:var(--pillt);border-color:var(--pill)}
+ol{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:17px;font-weight:600}
+li small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+li .r{text-align:right}
+li .r b{font:700 22px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;display:block}
+li.empty{color:var(--mute);justify-content:center;font-weight:400;font-size:15px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.bk{display:flex;gap:10px;margin-top:12px}
+.ov{position:fixed;inset:0;background:rgba(5,10,20,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.ov[hidden]{display:none}
+.sheet{width:100%;max-width:460px;background:var(--card);border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet p{margin:8px 0 16px;color:var(--mute)}
+.sheet .btn{width:100%;flex:none;margin-top:8px}
+#names{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.nm{font:600 17px system-ui,sans-serif;padding:14px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);touch-action:manipulation}
+.nm.on{background:var(--pill);color:var(--pillt);border-color:var(--pill)}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--pill);color:var(--pillt);padding:11px 18px;border-radius:22px;font-weight:600;z-index:9}
+#toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Bullpen</h1><button id="who" class="who"></button></header>
+<section class="stats" id="stats"></section>
+<div class="panel"><div id="zone"></div>
+<p class="key"><span class="g">Strike zone</span><span>Ball</span></p></div>
+<div class="row"><button id="undo" class="btn">Undo</button><button id="fin" class="btn pri">Finished</button></div>
+<section><h2>Saved sessions</h2><ol id="hist"></ol></section>
+<section style="margin-top:22px"><h2>Backup</h2><p class="note">Clearing browser data erases saved sessions. Save a backup file first, then restore it afterward.</p><div class="bk"><button id="exp" class="btn">Save backup</button><button id="imp" class="btn">Restore backup</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
+</main>
+<div id="pick" class="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Pick a pitcher"><h2>Who’s pitching?</h2><div id="names"></div></div></div>
+<div id="ask" class="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Finish bullpen"><h2>Are you finished?</h2><p id="sum"></p><button id="yes" class="btn pri">Yes, save session</button><button id="keep" class="btn">Keep pitching</button></div></div>
+<div id="toast" hidden>Session saved</div>
+<script>
+const KEY='bullpen:v1',NAMES=['Luke','Nick','Carson','Nickson','Adam','Max','Hunter','Cavan','Cade','Emmitt','Jack','Phin','Larry','Zander','Cameron'],$=id=>document.getElementById(id);
+let S={name:'',p:[]},H=[],tt;
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S={name:(d.S&&d.S.name)||'',p:(d.S&&d.S.p)||[]};H=d.H||[]}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,H}))}catch(e){}};
+const isK=(r,c)=>r>0&&r<4&&c>0&&c<4;
+const zone=$('zone'),cells=[];
+for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+  const b=document.createElement('button');
+  b.className=isK(r,c)?'k':'b';
+  b.setAttribute('aria-label',(isK(r,c)?'Strike':'Ball')+', row '+(r+1)+' column '+(c+1));
+  b.onclick=()=>{if(!S.name){openPick();return}S.p.push({r,c});save();render()};
+  zone.appendChild(b);cells.push(b);
+}
+$('names').innerHTML=NAMES.map(n=>`<button class="nm" data-n="${n}">${n}</button>`).join('');
+$('names').onclick=e=>{const n=e.target.dataset.n;if(!n)return;S.name=n;save();$('pick').hidden=true;render()};
+$('pick').onclick=e=>{if(e.target.id==='pick'&&S.name)e.target.hidden=true};
+$('who').onclick=openPick;
+function openPick(){render();$('pick').hidden=false}
+const stat=()=>{const n=S.p.length,k=S.p.filter(x=>isK(x.r,x.c)).length;return{n,k,b:n-k,pc:n?Math.round(k/n*100)+'%':'–'}};
+$('undo').onclick=()=>{S.p.pop();save();render()};
+$('fin').onclick=()=>{const t=stat();$('sum').textContent=`${S.name||'Unnamed'}: ${t.n} pitches, ${t.k} strikes, ${t.b} balls (${t.pc} strike rate).`;$('ask').hidden=false};
+$('keep').onclick=()=>{$('ask').hidden=true};
+$('yes').onclick=()=>{
+  const t=stat();
+  H.unshift({d:Date.now(),name:S.name||'Unnamed',n:t.n,s:t.k,p:S.p.map(x=>x.r*5+x.c)});H=H.slice(0,200);
+  S={name:'',p:[]};save();$('ask').hidden=true;render();
+  toast('Session saved');
+};
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2200)}
+$('exp').onclick=()=>{
+  const u=URL.createObjectURL(new Blob([JSON.stringify({H})],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download='bullpen-sessions-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{
+    const d=JSON.parse(t),inc=Array.isArray(d.H)?d.H:[],seen=new Set(H.map(h=>h.d));
+    H=H.concat(inc.filter(h=>h&&h.d&&!seen.has(h.d))).sort((a,b)=>b.d-a.d).slice(0,200);
+    save();render();toast('Backup restored');
+  }).catch(()=>toast('That file could not be read'));
+  e.target.value='';
+};
+function render(){
+  const {n,k,b,pc}=stat();
+  $('who').textContent=(S.name||'Pick pitcher')+' ▾';
+  [...$('names').children].forEach(x=>x.classList.toggle('on',x.dataset.n===S.name));
+  $('stats').innerHTML=[['Pitches',n,''],['Strikes',k,'s'],['Balls',b,'b'],['Strike rate',pc,'']].map(([l,v,c])=>`<div class="${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  const m=Array.from({length:25},()=>[]);
+  S.p.forEach((x,i)=>m[x.r*5+x.c].push(i+1));
+  cells.forEach((el,i)=>{const a=m[i];
+    el.innerHTML=a.length>6?`<i class="${a.includes(n)?'l':''}">×${a.length}</i>`:a.map(v=>`<i${v===n?' class="l"':''}>${v}</i>`).join('')});
+  $('undo').disabled=!n;
+  $('fin').disabled=!n;
+  $('hist').innerHTML=H.length?H.map(h=>{
+    const c=h.n!=null?h.n:h.t,p=c?Math.round(h.s/c*100):0,d=new Date(h.d);
+    return `<li><span>${h.name||'Unnamed'}<small>${d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></span><span class="r"><b>${p}%</b><small>${c} pitches, ${h.s} strikes</small></span></li>`
+  }).join(''):'<li class="empty">Finished bullpens will show up here.</li>';
+}
+render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if(!S.name)openPick();
+</script>
+</body>
+</html>
